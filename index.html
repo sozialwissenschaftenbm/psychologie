@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Soziale Wahrnehmungsfehler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #46178f;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .kahoot-shape {
+            transition: transform 0.2s;
+        }
+
+        .kahoot-shape:hover {
+            transform: scale(1.02);
+        }
+
+        .correct {
+            background-color: #26890c !important;
+            border-bottom: 4px solid #1a5e08 !important;
+        }
+
+        .wrong {
+            background-color: #e21b3c !important;
+            border-bottom: 4px solid #a3132b !important;
+            opacity: 0.7;
+        }
+
+        .choice-btn {
+            border-bottom: 4px solid rgba(0,0,0,0.2);
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pulse-custom {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header / Progress Area -->
+    <header class="p-4 flex justify-between items-center bg-white text-gray-800 shadow-md">
+        <div class="text-xl font-black text-purple-700">PSYCH-QUIZ</div>
+        <div id="progress-text" class="font-bold text-lg">Frage 1 / 8</div>
+        <div class="w-32 h-4 bg-gray-200 rounded-full overflow-hidden">
+            <div id="progress-fill" class="h-full bg-purple-600 progress-bar" style="width: 12.5%"></div>
+        </div>
+    </header>
+
+    <main id="game-container" class="flex-grow flex flex-col items-center justify-center p-4 max-w-5xl mx-auto w-full">
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-5xl font-black mb-8 animate-pulse-custom uppercase tracking-tighter">Personen-wahrnehmung</h1>
+            <p class="text-xl mb-12">Meistere 8 soziale Wahrnehmungsfehler!</p>
+            <button onclick="startGame()" class="bg-green-500 hover:bg-green-600 text-white font-black py-4 px-12 rounded-lg text-2xl shadow-xl transform transition hover:-translate-y-1">
+                START
+            </button>
+        </div>
+
+        <!-- Question Screen -->
+        <div id="question-screen" class="hidden w-full flex flex-col items-center">
+            <div class="bg-white text-gray-800 p-8 rounded-xl shadow-2xl w-full mb-8 text-center min-h-[200px] flex flex-col justify-center">
+                <h2 id="question-title" class="text-3xl font-bold mb-4">Lade Frage...</h2>
+                <p id="question-desc" class="text-xl text-gray-600 italic"></p>
+            </div>
+
+            <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                <!-- Buttons will be generated here -->
+            </div>
+        </div>
+
+        <!-- Feedback Screen -->
+        <div id="feedback-screen" class="hidden text-center">
+            <div id="feedback-icon" class="text-8xl mb-4"></div>
+            <h2 id="feedback-title" class="text-5xl font-black mb-4 uppercase"></h2>
+            <div id="correct-answer-reveal" class="text-2xl mb-8 bg-black/20 p-4 rounded"></div>
+            <button onclick="nextQuestion()" class="bg-white text-purple-800 font-bold py-3 px-10 rounded-full text-xl hover:bg-gray-200 transition">
+                Weiter
+            </button>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="hidden text-center">
+            <h2 class="text-6xl font-black mb-4 uppercase">Endergebnis</h2>
+            <p id="final-score" class="text-3xl mb-8 font-bold"></p>
+            <button onclick="location.reload()" class="bg-blue-400 hover:bg-blue-500 text-white font-black py-4 px-12 rounded-lg text-2xl shadow-xl">
+                Nochmal spielen
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer for Points -->
+    <footer id="footer" class="hidden p-4 bg-gray-900 text-white flex justify-between items-center">
+        <div id="player-score" class="text-xl font-bold">Punkte: 0</div>
+        <div class="text-sm opacity-50">Soziale Wahrnehmungsfehler Edition</div>
+    </footer>
+
+    <script>
+        const quizData = [
+            {
+                name: "Halo-Effekt",
+                desc: "Ein einzelnes Merkmal überstrahlt alle anderen Eigenschaften einer Person.",
+                example: "Ein attraktiver Bewerber wird automatisch für intelligenter und fleißiger gehalten.",
+                choices: ["Halo-Effekt", "Mildeness-Effekt", "Projektion", "Logischer Fehler"]
+            },
+            {
+                name: "Primacy-Effekt",
+                desc: "Der erste Eindruck bestimmt maßgeblich die weitere Wahrnehmung.",
+                example: "Wenn jemand beim ersten Treffen unpünktlich ist, bleibt er langfristig als unzuverlässig im Gedächtnis.",
+                choices: ["Primacy-Effekt", "Recency-Effekt", "Kontrastfehler", "Hierarchie-Effekt"]
+            },
+            {
+                name: "Recency-Effekt",
+                desc: "Zuletzt erhaltene Informationen werden stärker gewichtet als frühere.",
+                example: "Ein Mitarbeiter liefert ein Jahr lang gute Arbeit ab, wird aber schlecht bewertet, weil er letzte Woche einen Fehler machte.",
+                choices: ["Recency-Effekt", "Primacy-Effekt", "Stereotyp", "Halo-Effekt"]
+            },
+            {
+                name: "Projektion",
+                desc: "Eigene negative Eigenschaften oder Wünsche werden anderen Personen zugeschrieben.",
+                example: "Ein geiziger Mensch wirft anderen ständig vor, sie seien nur auf Geld aus.",
+                choices: ["Projektion", "Logischer Fehler", "Übertragung", "Sympathiefehler"]
+            },
+            {
+                name: "Logischer Fehler",
+                desc: "Bestimmte Eigenschaften werden aufgrund von 'Logik' fälschlicherweise miteinander verknüpft.",
+                example: "Man glaubt, dass jemand, der ordentlich ist, auch pünktlich sein muss.",
+                choices: ["Logischer Fehler", "Halo-Effekt", "Stereotypisierung", "Kontrastfehler"]
+            },
+            {
+                name: "Kontrastfehler",
+                desc: "Die Wahrnehmung einer Person wird durch den Vergleich mit einer anderen verzerrt.",
+                example: "Nach einem sehr schlechten Schüler wirkt ein mittelmäßiger Schüler plötzlich wie ein Genie.",
+                choices: ["Kontrastfehler", "Milde-Effekt", "Hierarchie-Effekt", "Primacy-Effekt"]
+            },
+            {
+                name: "Milde-Effekt",
+                desc: "Personen, die man mag oder die in der Hierarchie niedriger stehen, werden zu positiv bewertet.",
+                example: "Eine Lehrerin gibt ihren Lieblingsschülern bessere Noten, als sie verdient hätten.",
+                choices: ["Milde-Effekt", "Strenge-Effekt", "Halo-Effekt", "Projektion"]
+            },
+            {
+                name: "Stereotypisierung",
+                desc: "Einzelpersonen werden Merkmale zugeschrieben, die man einer ganzen Gruppe zuschreibt.",
+                example: "Man glaubt, dass ein Mann im Anzug automatisch kompetent in Finanzfragen sein muss.",
+                choices: ["Stereotypisierung", "Logischer Fehler", "Projektion", "Kontrastfehler"]
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const shapes = [
+            { icon: 'fa-square', color: 'bg-red-500 hover:bg-red-600' },
+            { icon: 'fa-diamond', color: 'bg-blue-500 hover:bg-blue-600' },
+            { icon: 'fa-circle', color: 'bg-yellow-500 hover:bg-yellow-600' }, // Gelb jetzt auch mit weißer Schrift durch globale Klassen
+            { icon: 'fa-play', color: 'bg-green-500 hover:bg-green-600' }
+        ];
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+            document.getElementById('footer').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            document.getElementById('progress-text').innerText = `Frage ${currentQuestionIndex + 1} / ${quizData.length}`;
+            document.getElementById('progress-fill').style.width = `${((currentQuestionIndex + 1) / quizData.length) * 100}%`;
+            
+            document.getElementById('question-title').innerText = currentQuestion.desc;
+            document.getElementById('question-desc').innerText = `Beispiel: "${currentQuestion.example}"`;
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            
+            // Shuffle choices
+            const shuffledChoices = [...currentQuestion.choices].sort(() => Math.random() - 0.5);
+            
+            shuffledChoices.forEach((choice, index) => {
+                const shape = shapes[index % shapes.length];
+                const btn = document.createElement('button');
+                // Einheitlich text-white für alle Buttons
+                btn.className = `choice-btn ${shape.color} text-white font-black py-6 px-4 rounded-lg text-xl flex items-center space-x-4 transition transform hover:scale-105 kahoot-shape w-full shadow-lg`;
+                btn.innerHTML = `
+                    <i class="fas ${shape.icon} text-2xl text-white"></i>
+                    <span class="flex-grow text-left text-white">${choice}</span>
+                `;
+                btn.onclick = () => checkAnswer(choice, currentQuestion.name);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct) {
+            const buttons = document.querySelectorAll('.choice-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const isCorrect = selected === correct;
+            if (isCorrect) {
+                score += 1000;
+                showFeedback(true, correct);
+            } else {
+                showFeedback(false, correct);
+            }
+            
+            document.getElementById('player-score').innerText = `Punkte: ${score}`;
+        }
+
+        function showFeedback(isCorrect, correct) {
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('feedback-screen').classList.remove('hidden');
+            
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const reveal = document.getElementById('correct-answer-reveal');
+            
+            if (isCorrect) {
+                document.body.style.backgroundColor = '#26890c';
+                icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                title.innerText = 'Richtig!';
+                reveal.innerText = '';
+            } else {
+                document.body.style.backgroundColor = '#e21b3c';
+                icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                title.innerText = 'Falsch!';
+                reveal.innerText = `Richtig wäre: ${correct}`;
+            }
+        }
+
+        function nextQuestion() {
+            document.body.style.backgroundColor = '#46178f';
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < quizData.length) {
+                document.getElementById('feedback-screen').classList.add('hidden');
+                document.getElementById('question-screen').classList.remove('hidden');
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById('feedback-screen').classList.add('hidden');
+            document.getElementById('footer').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `Du hast ${score} Punkte erreicht!`;
+            document.body.style.backgroundColor = '#1368ce';
+        }
+    </script>
+</body>
+</html>
